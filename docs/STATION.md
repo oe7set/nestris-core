@@ -458,6 +458,15 @@ X-NGF-SHA256: <hex>
 - The host stores the file, verifies it decodes, and deletes its live frames
   of that game (the recording replaces them).
 
+### Offline stations
+
+A station that must work without a host, such as the highscore station
+(`../nestris-highscore`), points `host.url` at its own local app instead.
+That app stores the games and pushes them to NestrisLTM later over HTTP
+(`/api/stations/<id>/ping`, `/players`, `/games/<game_id>` and this upload
+route; see `nestris-highscore/docs/SYNC.md`). Set `upload.max_age_h` high
+there so no recording is dropped while the local app is busy.
+
 ## Cheat detection
 
 Legal score gains in NES Tetris come from line clears — base
