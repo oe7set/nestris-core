@@ -10,6 +10,7 @@
 mod bench;
 mod config;
 mod health;
+mod hostinfo;
 mod mqtt;
 mod payload;
 mod remote;
@@ -486,6 +487,8 @@ struct Station {
     last_live_at: Instant,
     last_live_key: String,
     telemetry: Telemetry,
+    /// Readings of the PC for `status.host` (Linux only).
+    host: Option<hostinfo::HostSampler>,
     dropped_frames: u64,
     /// Sequence number of the next `live` message (gaps = lost messages).
     live_seq: u64,
@@ -574,6 +577,8 @@ impl Station {
         session.set_fingerprints(fingerprints);
         let live_interval = Duration::from_secs_f64(1.0 / cfg.mqtt.live_max_hz);
         let telemetry = Telemetry::new((cfg.capture.fps > 0.0).then_some(cfg.capture.fps));
+        let host =
+            cfg!(target_os = "linux").then(|| hostinfo::HostSampler::new(cfg.recording_dir()));
         Ok(Station {
             cfg,
             mqtt: Some(mqtt),
@@ -598,6 +603,7 @@ impl Station {
             live_interval,
             last_live_at: Instant::now() - live_interval,
             last_live_key: String::new(),
+            host,
             telemetry,
             dropped_frames: 0,
             live_seq: 0,
@@ -1173,6 +1179,7 @@ impl Station {
             fps: 0.0,
             dropped_frames: 0,
             perf: None,
+            host: None,
             uptime_s: 0,
             ts: String::new(),
         };
@@ -1186,6 +1193,7 @@ impl Station {
             status.fps = self.telemetry.fps();
             status.dropped_frames = self.dropped_frames;
             status.perf = self.telemetry.perf().cloned();
+            status.host = self.host.as_mut().map(|h| h.sample());
             status.uptime_s = self.started.elapsed().as_secs();
             status.ts = payload::now();
             if let Ok(json) = serde_json::to_string(&status) {

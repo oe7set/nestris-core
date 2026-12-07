@@ -2,7 +2,7 @@
 name = "nestris-station"
 description = "Headless tournament station daemon: live capture, RFID player login, cheat detection, MQTT publishing"
 # Own version: it names the .deb rolled out to the stations.
-version = "0.4.0"
+version = "0.5.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -42,6 +42,8 @@ signal-hook = "0.4"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 sd-notify = "0.5"
+# statvfs: free space for recordings in `status.host`.
+libc = "0.2"
 
 [dev-dependencies]
 toml = "0.9"

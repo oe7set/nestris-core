@@ -209,6 +209,41 @@ pipeline's performance over the last 2 seconds:
 camera, USB or decode; `drop_rate` above 0 means the CPU is too slow for the
 engine input size (lower `capture.scale_*` or set `capture.lowres`).
 
+`host` (since 0.5.0, Linux only) describes the station PC. It is sampled once
+per status message, so shares and rates cover the time since the previous
+status (the first status after start has `null` there):
+
+```json
+"host":{"cpu_model":"AMD GX-415GA SOC with Radeon(tm) HD Graphics","cores":4,
+        "cpu_mhz":[798,798,798,798],"cpu_mhz_max":1500,"throttled":true,"cpu_pct":91.2,"cpu_temp_c":47.3,"gpu_temp_c":48.0,
+        "temp_crit_c":70.0,"power_w":null,"power_source":null,"power_cap_w":15.0,
+        "mem_total_mb":3356,"mem_used_mb":742,"swap_used_mb":0,
+        "psi_cpu":43.72,"psi_mem":0.0,"psi_io":0.0,"load5":7.18,"load15":7.22,
+        "station_cpu_pct":214.3,"ffmpeg_cpu_pct":71.4,
+        "disk_free_gb":88.1,"disk_total_gb":109.4,"uptime_s":9213}
+```
+
+| Field | Meaning |
+|---|---|
+| `cpu_model` / `cores` | CPU name (`/proc/cpuinfo`) and number of cores |
+| `cpu_mhz` / `cpu_mhz_max` | current clock per core (`scaling_cur_freq`, which acpi-cpufreq and intel_pstate measure, so a hardware throttle shows) and the highest clock. `cpufreq/stats/time_in_state` is not used: it counts the clock the kernel asked for and reads 100 % full clock on a station the hardware holds at 800 MHz |
+| `throttled` | busy (`cpu_pct` ≥ 50 or `psi_cpu` ≥ 10) and even the fastest core below 90 % of `cpu_mhz_max`: held down by the hardware, firmware or power supply |
+| `cpu_pct` | whole-machine CPU use (`/proc/stat`) |
+| `cpu_temp_c` / `gpu_temp_c` / `temp_crit_c` | hwmon `k10temp`/`zenpower`/`coretemp` (fallback: hottest thermal zone), `amdgpu`/`radeon`, the CPU's critical limit |
+| `power_w` / `power_source` | measured CPU power, only where the hardware reports it: hwmon `power1_input`/`power1_average` (`hwmon`) or a readable RAPL counter (`rapl`); else `null` |
+| `power_cap_w` | the CPU's power limit (TDP, hwmon `power1_crit`/`power1_cap`) |
+| `mem_total_mb` / `mem_used_mb` / `swap_used_mb` | `/proc/meminfo` (used = total − available) |
+| `psi_cpu` / `psi_mem` / `psi_io` | pressure stall `some avg10` in %: share of time tasks waited for CPU, memory, disk |
+| `load5` / `load15` | 5- and 15-minute load (`load1` is in `perf`) |
+| `station_cpu_pct` / `ffmpeg_cpu_pct` | CPU use of the station process and of its ffmpeg children, in % of one core |
+| `disk_free_gb` / `disk_total_gb` | free and total space of the recording directory's file system |
+| `uptime_s` | time since the PC booted |
+
+All of these are read from world-readable `/proc` and `/sys` files, so the
+hardened unit needs no extra rights. `throttled` true while `cpu_temp_c` is
+normal points at the power supply or board rather than cooling.
+`nestris-highscore` ignores `host` (its payload mirror is lenient).
+
 `capture`: `ok`, `opening`, `waiting_for_device` (unplugged), `reconnecting`
 (`capture_detail` has ffmpeg's error and the retry delay). `rfid`: `ok`,
 `offline`, `outdated` (a reader answers but with another protocol: flash the

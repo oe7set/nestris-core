@@ -4,6 +4,15 @@ The section of a version is the text of its GitHub release
 (`.github/scripts/release_notes.py`). NestrisLTM reads the station packages
 of a release (`nestris-station_<version>-1_<arch>.deb`) for station updates.
 
+## 0.5.0
+
+- **PC readings in `status`**: a new `host` object reports the measured clock
+  per core and a `throttled` flag (a busy CPU held below its full clock), CPU/GPU temperature, power where the hardware
+  measures it (else `null`, with the TDP as `power_cap_w`), memory and swap,
+  CPU/memory/disk pressure, 5/15-minute load, the CPU use of the station and
+  its ffmpeg, free space for recordings and the PC's uptime. NestrisLTM shows
+  them on its *Leistung* tab. See `docs/STATION.md`, `status`.
+
 ## 0.4.0
 
 - **Attract-mode demo detection**: the NES Tetris demo (title screen left

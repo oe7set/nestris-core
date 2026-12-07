@@ -6,6 +6,7 @@ use nestris_engine::integrity::validate::{ValidationIssue, ValidationMetrics};
 use nestris_engine::output::LineClears;
 use serde::Serialize;
 
+use crate::hostinfo::Host;
 use crate::rfid::Player;
 use crate::telemetry::Perf;
 
@@ -52,6 +53,10 @@ pub struct Status {
     /// Pipeline performance of the last window (since 0.3.0).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub perf: Option<Perf>,
+    /// Readings of the station PC: clock, throttling, temperatures, power,
+    /// memory, pressure, disk (since 0.5.0; Linux only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host: Option<Host>,
     pub uptime_s: u64,
     pub ts: String,
 }
