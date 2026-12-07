@@ -108,6 +108,50 @@ unchanged; RTSP is read over TCP. For tournament use prefer the device
 directly (stop go2rtc, since it grabs the device as soon as someone
 opens the stream).
 
+### CPU stuck at 800 MHz
+
+Some AMD GX-415GA panel PCs (the Kabini CRB boards at the Retroverse event,
+found 2026-12-07) drop to 800 or 950 MHz a few minutes after boot and stay
+there until the next reboot. The station then needs about twice the CPU
+time per frame: `status.host.throttled` is true and the *Leistung* tab of
+NestrisLTM shows the station as *gedrosselt*.
+
+**Affected:** the older series of these PCs, recognisable by the MAC prefix
+`00:03:2d:36:..` and the eGalax EXC3000 touch controller. The newer series
+(`00:03:2d:41:..`, EXC3188) is not affected. Same CPU, same BIOS 4.6.5, same
+settings: the difference is on the board. Not the cause (all tested):
+power supply, RAM, BIOS settings, temperature (45-55 °C), the graphics
+power level, the HTC P-state limit, undervolting.
+
+**What happens:** when Linux steps the CPU up to a faster P-state, the CPU
+first asks the voltage regulator (SVI2) for the higher voltage and waits for
+it to confirm. On the affected boards that confirmation sometimes never
+comes: the requested P-state (MSR `C001_0062`) stays P0, the current one
+(`C001_0063`) stays at P3/P4, and bit 31 of `D18F5x12C` stays set
+(`8000002e` instead of `0000002e`; read with `setpci -s 00:18.5 12c.l`).
+The same failure is described for PC Engines apu2 boards (also AMD family
+16h): <https://pcengines.github.io/apu2-documentation/debug/cpu_frequency>.
+Their fix, `D18F5x12C[WaitVidCompDis]`, can only be set by the firmware.
+
+**Workaround:** never step down, so there is never a step up to hang on. Boot
+with the `performance` cpufreq governor:
+
+```sh
+sudo tee /etc/default/grub.d/90-cpufreq-performance.cfg <<'EOF'
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT cpufreq.default_governor=performance"
+EOF
+sudo update-grub && sudo reboot
+```
+
+Check after the reboot:
+`cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor` shows
+`performance` and `scaling_cur_freq` 1497000 on all cores, also after 15
+minutes under load. Cost: a little more power at idle; the temperature stays
+far below the limit. The setting lives on the system disk, so it moves with
+the disk. A CPU that is already stuck needs a reboot; switching the governor
+alone does not release it. In place on stations 3 and 4 and the highscore
+station (its `99-retroverse.cfg` in nestris-highscore carries it).
+
 ## Configuration
 
 `/etc/nestris-station/station.toml` — the annotated template is
