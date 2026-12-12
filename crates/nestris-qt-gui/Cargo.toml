@@ -4,7 +4,7 @@ description = "Qt 6 desktop GUI (cxx-qt + QML): NestrisChamps-style live dashboa
 version = "0.6.1"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/ErwinSpitaler/nestris-core"
+repository = "https://github.com/oe7set/nestris-core"
 
 # Standalone workspace: excluded from the repo root so `cargo build
 # --workspace` never needs a Qt SDK. Building here requires Qt 6 (qmake on
