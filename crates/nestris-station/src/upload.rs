@@ -11,8 +11,10 @@
 //! ```
 //!
 //! and deletes the job on success. `404` means the host has not processed
-//! the game's `game_end` yet: the job is retried. Network errors and `5xx`
-//! are retried with exponential backoff; jobs older than `max_age_h` or a
+//! the game's `game_end` yet (or never will, e.g. a game deleted there): the
+//! job is retried later, but the queue goes on with the next jobs, so one
+//! such job never holds back the others. Network errors, `401/403` and `5xx`
+//! concern the host as a whole: the queue waits with exponential backoff; jobs older than `max_age_h` or a
 //! permanent rejection (`400`, `409`, `413`) are dropped with an error log.
 //! Jobs survive restarts, so a host outage only delays the upload.
 
@@ -38,8 +40,12 @@ pub struct UploadJob {
 #[derive(Debug, PartialEq)]
 enum Outcome {
     Done,
-    /// Try again later (host down, game not known yet, 5xx).
+    /// The host is unreachable or refuses (network, 401/403, 5xx): wait,
+    /// keep the order.
     Retry(String),
+    /// This job only cannot go yet (404, game not known yet): try it again
+    /// later, go on with the next job.
+    Later(String),
     /// Will never succeed (bad file, wrong station, too large, file gone).
     Drop(String),
 }
@@ -173,10 +179,14 @@ fn run(queue: &UploadQueue, cfg: &UploaderConfig, stop: &AtomicBool, wake: &Atom
                     error!(job = %job_path.display(), reason, "recording upload dropped");
                     let _ = fs::remove_file(&job_path);
                 }
+                Outcome::Later(reason) => {
+                    debug!(job = %job_path.display(), reason, "recording upload deferred");
+                    retry = true; // the next jobs still go now
+                }
                 Outcome::Retry(reason) => {
                     debug!(job = %job_path.display(), reason, "recording upload deferred");
                     retry = true;
-                    break; // keep order; try again after the backoff
+                    break; // the host is the problem; try again after the backoff
                 }
             }
         }
@@ -245,7 +255,7 @@ fn process(agent: &ureq::Agent, cfg: &UploaderConfig, job_path: &Path) -> Outcom
 fn classify(status: u16) -> Outcome {
     match status {
         200..=299 => Outcome::Done,
-        404 => Outcome::Retry("404 game not known yet".into()),
+        404 => Outcome::Later("404 game not known yet".into()),
         // A wrong/missing token is a config problem: keep the job until fixed.
         401 | 403 => Outcome::Retry(format!("{status} unauthorized")),
         400 | 409 | 413 | 422 => Outcome::Drop(format!("host rejected the recording ({status})")),
@@ -286,7 +296,7 @@ mod tests {
     fn status_classification() {
         assert_eq!(classify(201), Outcome::Done);
         assert_eq!(classify(200), Outcome::Done);
-        assert!(matches!(classify(404), Outcome::Retry(_)));
+        assert!(matches!(classify(404), Outcome::Later(_)));
         assert!(matches!(classify(503), Outcome::Retry(_)));
         assert!(matches!(classify(401), Outcome::Retry(_)));
         assert!(matches!(classify(400), Outcome::Drop(_)));

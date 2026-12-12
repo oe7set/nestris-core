@@ -4,6 +4,15 @@ The section of a version is the text of its GitHub release
 (`.github/scripts/release_notes.py`). NestrisLTM reads the station packages
 of a release (`nestris-station_<version>-1_<arch>.deb`) for station updates.
 
+## 0.6.1
+
+- **Recording uploads no longer get stuck behind one game.** A recording
+  the host answered with `404` (game not known yet, or never: e.g. a game
+  that stays unfinished there) held back every newer recording until it
+  expired (on the highscore station up to 30 days). Now only that one job
+  waits; the queue goes on with the next ones. Host outages (network,
+  `401/403`, `5xx`) still pause the queue in order.
+
 ## 0.6.0
 
 - **Updates while a game runs**: an update command with
