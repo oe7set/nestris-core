@@ -4,6 +4,14 @@ The section of a version is the text of its GitHub release
 (`.github/scripts/release_notes.py`). NestrisLTM reads the station packages
 of a release (`nestris-station_<version>-1_<arch>.deb`) for station updates.
 
+## 0.6.0
+
+- **Updates while a game runs**: an update command with
+  `"allow_running": true` starts even during a game. NestrisLTM 0.10.0 sends
+  it, because starting an update there is the crew's deliberate decision;
+  the running game is cut off. Without the field a running game still
+  refuses the update, as before. See `docs/STATION.md`, *Updates*.
+
 ## 0.5.0
 
 - **PC readings in `status`**: a new `host` object reports the measured clock

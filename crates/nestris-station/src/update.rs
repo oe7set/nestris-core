@@ -69,6 +69,9 @@ pub struct Request {
     pub version: String,
     /// Reader only: the factory image (offset 0, resets the reader's settings).
     pub factory: bool,
+    /// `"allow_running": true`: start even while a game runs (the crew's
+    /// deliberate decision in NestrisLTM; the running game is cut off).
+    pub allow_running: bool,
 }
 
 fn safe_token(s: &str) -> bool {
@@ -101,6 +104,10 @@ impl Request {
             release: release.into(),
             version: version.trim_start_matches('v').into(),
             factory,
+            allow_running: cmd
+                .get("allow_running")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         })
     }
 
@@ -677,7 +684,13 @@ mod tests {
         assert_eq!(ok.target, Target::Reader);
         assert_eq!(ok.version, "1.1.0");
         assert!(ok.factory);
+        assert!(!ok.allow_running);
         assert_eq!(ok.repo(), READER_REPO);
+        let running = Request::parse(&serde_json::json!({
+            "target": "station", "release": "v0.6.0", "version": "0.6.0", "allow_running": true
+        }))
+        .unwrap();
+        assert!(running.allow_running && !running.factory);
         for bad in [
             serde_json::json!({"target": "toaster", "release": "v1", "version": "1"}),
             serde_json::json!({"target": "station", "release": "../etc", "version": "1"}),

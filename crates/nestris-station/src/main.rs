@@ -679,7 +679,7 @@ impl Station {
             refuse("updates are disabled (update.enabled)".into())
         } else if self.update.is_some() {
             refuse("an update is already running".into())
-        } else if self.session.game_id().is_some() {
+        } else if self.session.game_id().is_some() && !req.allow_running {
             refuse("game running".into())
         } else if self.cfg.host.url.is_empty() {
             refuse("host.url is not set (updates come from NestrisLTM)".into())

@@ -471,6 +471,7 @@ compromised host cannot install foreign packages.
 # what NestrisLTM publishes on <base>/cmd:
 {"type":"update","target":"station","release":"v0.3.0","version":"0.2.1"}
 {"type":"update","target":"reader","release":"v1.1.0","version":"1.1.0","mode":"app"}
+{"type":"update","target":"station","release":"v0.6.0","version":"0.6.0","allow_running":true}
 ```
 
 - `release` is the GitHub tag; `version` the station package version
@@ -478,8 +479,10 @@ compromised host cannot install foreign packages.
   architecture) or the reader firmware version. `mode: "factory"` writes the
   reader's factory image (readers still on the v1 firmware; resets the
   reader's settings).
-- Refused (reported as `failed`) while a game runs, while another update
-  runs, with `update.enabled = false`, without `host.url`/`host.token`, and
+- Refused (reported as `failed`) while a game runs, unless the command
+  carries `"allow_running": true` (since 0.6.0: the crew started the update
+  deliberately in NestrisLTM; the running game is cut off), while another
+  update runs, with `update.enabled = false`, without `host.url`/`host.token`, and
   for the reader without `rfid.port`.
 - Files: `GET <host.url>/api/stations/<station.id>/updates/<repo>/<release>/<file>`
   with the host token (the same as for the recording upload); `SHA256SUMS.txt`
