@@ -1,7 +1,7 @@
 [package]
 name = "nestris-qt-gui"
 description = "Qt 6 desktop GUI (cxx-qt + QML): NestrisChamps-style live dashboard"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/oe7set/nestris-core"

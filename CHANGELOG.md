@@ -4,6 +4,15 @@ The section of a version is the text of its GitHub release
 (`.github/scripts/release_notes.py`). NestrisLTM reads the station packages
 of a release (`nestris-station_<version>-1_<arch>.deb`) for station updates.
 
+## 0.6.2
+
+- **Updates from the host finish on their own.** The package's postinst
+  restarts `nestris-station-update.service`, which killed the update helper
+  running in it: no result, the old program kept running and the host showed
+  "installing" forever. The helper now continues in its own transient unit.
+- The station no longer waits for `network-online.target` at boot, so a
+  highscore station without any network starts without delay.
+
 ## 0.6.1
 
 - **Recording uploads no longer get stuck behind one game.** A recording

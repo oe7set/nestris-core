@@ -6,7 +6,7 @@ members = ["crates/*"]
 exclude = ["crates/nestris-qt-gui"]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/oe7set/nestris-core"

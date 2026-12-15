@@ -1,8 +1,9 @@
 [Unit]
 Description=Retroverse NES-Tetris station (capture, RFID, MQTT)
-Documentation=https://github.com/ErwinSpitaler/nestris-core/blob/main/docs/STATION.md
-Wants=network-online.target
-After=network-online.target
+Documentation=https://github.com/oe7set/nestris-core/blob/main/docs/STATION.md
+# Not network-online.target: a station without any network must start at once
+# (highscore station: broker on 127.0.0.1). MQTT and uploads retry on their own.
+After=network.target mosquitto.service
 # Never give up restarting: an unattended station must come back on its own.
 StartLimitIntervalSec=0
 

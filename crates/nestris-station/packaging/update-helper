@@ -13,6 +13,22 @@ SRC=/var/lib/nestris-station/updates
 WORK=/var/lib/nestris-station-update
 REQ="$SRC/request"
 
+# The package's own postinst restarts nestris-station-update.service. Running
+# inside that service, this script (and apt with it) would be killed halfway:
+# no result, station not restarted. So continue from a copy in a separate
+# transient unit, which no package script touches.
+if [ "${1:-}" = "--detached" ]; then
+    REQ=/run/nestris-station-update.request
+elif [ -d /run/systemd/system ]; then
+    # Take the request away first: the path unit fires as long as it exists.
+    mv "$REQ" /run/nestris-station-update.request 2>/dev/null || exit 0
+    cp "$0" /run/nestris-station-update-helper || exit 1
+    # Through sh: /run is usually mounted noexec.
+    exec systemd-run --quiet --collect --unit=nestris-station-install \
+        --description="Install a verified nestris-station update" \
+        /bin/sh /run/nestris-station-update-helper --detached
+fi
+
 result() { # ok version detail
     detail=$(printf '%s' "$3" | tr -d '"\' | tr '\n' ' ' | cut -c1-300)
     printf '{"ok":%s,"version":"%s","detail":"%s"}\n' "$1" "$2" "$detail" > "$SRC/result.tmp"
